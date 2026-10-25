@@ -670,7 +670,7 @@ const Dashboard: React.FC = () => {
             <MetricCard label="Market Match" value={92}                          icon="fa-network-wired" />
             <MetricCard label="Risk Index"   value={data.career_risk_index}      icon="fa-bolt" suffix="%" />
             <MetricCard label="XP Level"     value={data.xp_system.level}        icon="fa-trophy" />
-            <MetricCard label="Trust Score"  value={98}                          icon="fa-shield-check" suffix="%" />
+            <MetricCard label="Trust Score"  value={98}                          icon="fa-shield-halved" suffix="%" />
           </StaggerGrid>
         </div>
 

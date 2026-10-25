@@ -45,8 +45,10 @@ tsc_errors.txt
 backend/.env
 frontend/.env*
 
-# Markdown Documentation & Audit Files
+# Markdown Documentation & Audit Files (except README.md)
 *.md
+!README.md
+!readme.md
 
 # TypeScript Build Info
 *.tsbuildinfo

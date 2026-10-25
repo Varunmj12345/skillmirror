@@ -204,7 +204,7 @@ const ProjectsListPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
           <PageStatChip label="Active Projects" value={stats.total} icon="fa-diagram-project" color="amber" />
           <PageStatChip label="Avg Completion" value={`${stats.avgProgress}%`} icon="fa-chart-pie" color="zinc" />
-          <PageStatChip label="Verified Complete" value={stats.completed} icon="fa-shield-check" color="emerald" />
+          <PageStatChip label="Verified Complete" value={stats.completed} icon="fa-shield-halved" color="emerald" />
         </div>
 
         {activeTab === 'external' ? (

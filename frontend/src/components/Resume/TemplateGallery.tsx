@@ -131,7 +131,7 @@ const TemplateGallery: React.FC<Props> = ({ selected, onSelect }) => {
 
                 {view === 'standard' && (
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl text-emerald-700 dark:text-emerald-400 text-xs font-bold">
-                        <i className="fa-solid fa-shield-check" />
+                        <i className="fa-solid fa-shield-halved" />
                         <span>All Templates 92%+ ATS Parse Verified</span>
                     </div>
                 )}
@@ -268,7 +268,7 @@ const TemplateGallery: React.FC<Props> = ({ selected, onSelect }) => {
 
                                         {/* ATS Score Floating Badge */}
                                         <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-black text-emerald-400 border border-emerald-500/30 flex items-center gap-1 shadow-sm">
-                                            <i className="fa-solid fa-shield-check text-[9px]" />
+                                            <i className="fa-solid fa-shield-halved text-[9px]" />
                                             <span>{t.atsScore}% ATS</span>
                                         </div>
 

@@ -255,7 +255,7 @@ const AIPracticeArenaPage: React.FC = () => {
         <div className="mb-8 p-5 bg-zinc-900/90 border border-zinc-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-9 h-9 bg-amber-400/10 border border-amber-400/30 text-amber-400 flex items-center justify-center font-bold text-sm flex-shrink-0">
-              <i className="fa-solid fa-sparkles" />
+              <i className="fa-solid fa-wand-magic-sparkles" />
             </div>
             <div>
               <h3 className="text-sm font-mono font-bold text-white flex items-center gap-2">

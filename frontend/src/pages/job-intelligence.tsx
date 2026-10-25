@@ -71,10 +71,6 @@ const JobIntelligencePage: React.FC = () => {
         setSelectedRole(e.target.value);
     };
 
-    const handleDownloadReport = () => {
-        window.print();
-    };
-
     return (
         <Layout>
             <Head><title>Job Intelligence Engine â€¢ SkillMirror OS</title></Head>
@@ -106,9 +102,6 @@ const JobIntelligencePage: React.FC = () => {
                         >
                             <i className={`fa-solid fa-arrows-rotate text-xs ${isRefreshing ? 'animate-spin text-amber-400' : ''}`} />
                             <span>{isRefreshing ? 'Syncing...' : 'Sync Feed'}</span>
-                        </button>
-                        <button onClick={handleDownloadReport} className="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-zinc-700 text-zinc-300 font-mono font-bold text-xs cursor-pointer">
-                            <i className="fa-solid fa-download text-xs mr-1" /> Report
                         </button>
                         <button onClick={() => router.push('/skill-gap')} className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-mono font-bold text-xs cursor-pointer shadow-sm">
                             <i className="fa-solid fa-magnifying-glass-chart text-xs mr-1" /> Analyze Gap

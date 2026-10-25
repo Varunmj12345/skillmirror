@@ -528,7 +528,7 @@ const SmartAlertsPage: React.FC = () => {
                     ) : filteredAlerts.length === 0 ? (
                         <div className="p-12 rounded-2xl bg-zinc-900/90 border border-zinc-800 text-center space-y-3">
                             <div className="w-12 h-12 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center mx-auto text-amber-400 text-lg">
-                                <i className="fa-solid fa-radar animate-pulse" />
+                                <i className="fa-solid fa-satellite-dish animate-pulse" />
                             </div>
                             <h3 className="text-sm font-bold text-zinc-200 uppercase">
                                 Telemetry Clear · Zero Anomalies

@@ -316,7 +316,18 @@ class CareerInsightView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
         role = request.query_params.get('role', 'Software Engineer')
-        insight, _ = CareerInsight.objects.get_or_create(user=request.user, role=role, defaults={"confidence_score": 87, "market_demand": "High", "hiring_trend": 15.5, "salary_impact": {"React": 18, "Next.js": 12}, "automation_risk": 12.0, "job_stability": "High"})
+        insight = CareerInsight.objects.filter(user=request.user, role=role).first()
+        if not insight:
+            insight = CareerInsight.objects.create(
+                user=request.user,
+                role=role,
+                confidence_score=87,
+                market_demand="High",
+                hiring_trend=15.5,
+                salary_impact={"React": 18, "Next.js": 12},
+                automation_risk=12.0,
+                job_stability="High"
+            )
         return Response({"confidence_score": insight.confidence_score, "market_demand": insight.market_demand, "hiring_trend": insight.hiring_trend, "salary_impact": insight.salary_impact, "automation_risk": insight.automation_risk, "job_stability": insight.job_stability})
 
 class SkillProgressUpdateView(APIView):

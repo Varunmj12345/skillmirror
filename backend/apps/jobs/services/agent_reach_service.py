@@ -1,6 +1,7 @@
-﻿import os
+import os
 import json
 import logging
+import threading
 import requests
 from datetime import datetime, timedelta
 from django.utils import timezone
@@ -252,6 +253,7 @@ class AgentReachJobService:
     3. Groq LLM market normalization and skill extraction
     4. Database caching & time-series trend synchronization
     """
+    _refresh_lock = threading.Lock()
 
     @classmethod
     def fetch_live_job_postings_from_apis(cls, role: str) -> list:
@@ -395,80 +397,104 @@ class AgentReachJobService:
         """
         Retrieves real-time market data for the given role with smart caching.
         """
-        now = timezone.now()
-        existing = JobData.objects.filter(role_name=role).first()
+        with cls._refresh_lock:
+            now = timezone.now()
+            existing = JobData.objects.filter(role_name=role).first()
 
-        # Check if cache is fresh (< 6 hours old)
-        if existing and not force_refresh and (now - existing.last_updated) < timedelta(hours=6) and existing.total_open_jobs > 0:
-            return {
-                "role_name": existing.role_name,
-                "total_open_jobs": existing.total_open_jobs,
-                "avg_salary_min": float(existing.avg_salary_min or 800000),
-                "avg_salary_max": float(existing.avg_salary_max or 2200000),
-                "remote_ratio": float(existing.remote_ratio),
-                "onsite_ratio": float(existing.onsite_ratio),
-                "top_companies": existing.top_companies,
-                "location_heatmap": existing.location_heatmap,
-                "top_required_skills": existing.top_required_skills,
-                "growth_rate": float(existing.growth_rate) if existing.growth_rate is not None else 14.5,
-                "last_updated": existing.last_updated.isoformat()
-            }
-
-        # 1. Scrape real postings from live sources
-        scraped_jobs = cls.fetch_live_job_postings_from_apis(role)
-
-        # 2. Synthesize real stats with Agent-Reach / Groq
-        market_intel = cls.synthesize_with_groq_or_default(role, scraped_jobs)
-
-        # 3. Persist into JobData
-        job_data, _ = JobData.objects.get_or_create(role_name=role)
-        job_data.total_open_jobs = market_intel.get('total_open_jobs', 4200)
-        job_data.avg_salary_min = market_intel.get('avg_salary_min', 800000)
-        job_data.avg_salary_max = market_intel.get('avg_salary_max', 2400000)
-        job_data.remote_ratio = market_intel.get('remote_ratio', 42.0)
-        job_data.onsite_ratio = market_intel.get('onsite_ratio', 58.0)
-        job_data.top_companies = market_intel.get('top_companies', ["TCS", "Infosys", "Google", "Amazon", "Swiggy", "Razorpay"])
-        job_data.location_heatmap = market_intel.get('location_heatmap', {"Bengaluru": 1800, "Hyderabad": 950, "Pune": 600, "Remote": 450})
-        job_data.top_required_skills = market_intel.get('top_required_skills', [])
-        job_data.growth_rate = market_intel.get('growth_rate', 14.5)
-        job_data.save()
-
-        # 4. Sync Market Trends (Historical 6-Month Trajectory)
-        cls.sync_market_trends(role, job_data.total_open_jobs, float(job_data.avg_salary_min or 800000))
-
-        # 5. Sync Salary Data Brackets
-        cls.sync_salary_data(role, float(job_data.avg_salary_min or 800000), float(job_data.avg_salary_max or 2400000))
-
-        # 6. Save Sample Jobs into DB
-        sample_jobs = market_intel.get('sample_jobs', [])
-        if not sample_jobs and scraped_jobs:
-            sample_jobs = scraped_jobs
-
-        for sj in sample_jobs:
-            Job.objects.get_or_create(
-                title=sj.get('title', f'{role} Specialist'),
-                company=sj.get('company', 'Tech Enterprise'),
-                defaults={
-                    'location': sj.get('location', 'Bengaluru, India'),
-                    'description': sj.get('description', f'Real-world {role} position.'),
-                    'employment_type': 'full_time',
-                    'salary': sj.get('salary', job_data.avg_salary_min)
+            # Check if cache is fresh (< 6 hours old)
+            if existing and not force_refresh and (now - existing.last_updated) < timedelta(hours=6) and existing.total_open_jobs > 0:
+                return {
+                    "role_name": existing.role_name,
+                    "total_open_jobs": existing.total_open_jobs,
+                    "avg_salary_min": float(existing.avg_salary_min or 800000),
+                    "avg_salary_max": float(existing.avg_salary_max or 2200000),
+                    "remote_ratio": float(existing.remote_ratio),
+                    "onsite_ratio": float(existing.onsite_ratio),
+                    "top_companies": existing.top_companies,
+                    "location_heatmap": existing.location_heatmap,
+                    "top_required_skills": existing.top_required_skills,
+                    "growth_rate": float(existing.growth_rate) if existing.growth_rate is not None else 14.5,
+                    "last_updated": existing.last_updated.isoformat()
                 }
-            )
 
-        return {
-            "role_name": job_data.role_name,
-            "total_open_jobs": job_data.total_open_jobs,
-            "avg_salary_min": float(job_data.avg_salary_min),
-            "avg_salary_max": float(job_data.avg_salary_max),
-            "remote_ratio": float(job_data.remote_ratio),
-            "onsite_ratio": float(job_data.onsite_ratio),
-            "top_companies": job_data.top_companies,
-            "location_heatmap": job_data.location_heatmap,
-            "top_required_skills": job_data.top_required_skills,
-            "growth_rate": market_intel.get('growth_rate', 14.5),
-            "last_updated": job_data.last_updated.isoformat()
-        }
+            # 1. Scrape real postings from live sources
+            scraped_jobs = cls.fetch_live_job_postings_from_apis(role)
+
+            # 2. Synthesize real stats with Agent-Reach / Groq
+            market_intel = cls.synthesize_with_groq_or_default(role, scraped_jobs)
+
+            # 3. Persist into JobData (duplicate-safe)
+            job_data = JobData.objects.filter(role_name=role).first()
+            if not job_data:
+                job_data = JobData(role_name=role)
+            job_data.total_open_jobs = market_intel.get('total_open_jobs', 4200)
+            job_data.avg_salary_min = market_intel.get('avg_salary_min', 800000)
+            job_data.avg_salary_max = market_intel.get('avg_salary_max', 2400000)
+            job_data.remote_ratio = market_intel.get('remote_ratio', 42.0)
+            job_data.onsite_ratio = market_intel.get('onsite_ratio', 58.0)
+            job_data.top_companies = market_intel.get('top_companies', ["TCS", "Infosys", "Google", "Amazon", "Swiggy", "Razorpay"])
+            job_data.location_heatmap = market_intel.get('location_heatmap', {"Bengaluru": 1800, "Hyderabad": 950, "Pune": 600, "Remote": 450})
+            job_data.top_required_skills = market_intel.get('top_required_skills', [])
+            job_data.growth_rate = market_intel.get('growth_rate', 14.5)
+            job_data.save()
+
+            # 4. Sync Market Trends (Historical 6-Month Trajectory)
+            cls.sync_market_trends(role, job_data.total_open_jobs, float(job_data.avg_salary_min or 800000))
+
+            # 5. Sync Salary Data Brackets
+            cls.sync_salary_data(role, float(job_data.avg_salary_min or 800000), float(job_data.avg_salary_max or 2400000))
+
+            # 6. Save Sample Jobs into DB (duplicate-safe & self-healing)
+            sample_jobs = market_intel.get('sample_jobs', [])
+            if not sample_jobs and scraped_jobs:
+                sample_jobs = scraped_jobs
+
+            for sj in sample_jobs:
+                if not isinstance(sj, dict):
+                    continue
+                title = str(sj.get('title') or f'{role} Specialist').strip()[:255]
+                company = str(sj.get('company') or 'Tech Enterprise').strip()[:255]
+                location = str(sj.get('location') or 'Bengaluru, India').strip()[:255]
+                description = str(sj.get('description') or f'Real-world {role} position.')
+                raw_salary = sj.get('salary')
+                try:
+                    salary_val = min(float(raw_salary), 99999999.99) if raw_salary is not None else float(job_data.avg_salary_min or 800000)
+                except (ValueError, TypeError):
+                    salary_val = float(job_data.avg_salary_min or 800000)
+
+                existing_jobs = list(Job.objects.filter(title=title, company=company).order_by('id'))
+                if existing_jobs:
+                    primary_job = existing_jobs[0]
+                    primary_job.location = location
+                    primary_job.description = description
+                    primary_job.employment_type = 'full_time'
+                    primary_job.salary = salary_val
+                    primary_job.save()
+                    if len(existing_jobs) > 1:
+                        Job.objects.filter(id__in=[j.id for j in existing_jobs[1:]]).delete()
+                else:
+                    Job.objects.create(
+                        title=title,
+                        company=company,
+                        location=location,
+                        description=description,
+                        employment_type='full_time',
+                        salary=salary_val
+                    )
+
+            return {
+                "role_name": job_data.role_name,
+                "total_open_jobs": job_data.total_open_jobs,
+                "avg_salary_min": float(job_data.avg_salary_min),
+                "avg_salary_max": float(job_data.avg_salary_max),
+                "remote_ratio": float(job_data.remote_ratio),
+                "onsite_ratio": float(job_data.onsite_ratio),
+                "top_companies": job_data.top_companies,
+                "location_heatmap": job_data.location_heatmap,
+                "top_required_skills": job_data.top_required_skills,
+                "growth_rate": market_intel.get('growth_rate', 14.5),
+                "last_updated": job_data.last_updated.isoformat()
+            }
 
     @classmethod
     def sync_market_trends(cls, role: str, current_demand: int, base_salary: float):
@@ -479,14 +505,21 @@ class AgentReachJobService:
             growth_factor = 1.0 + (i * 0.06)
             demand = int(base * growth_factor)
             salary = int(base_salary * (0.9 + (i * 0.02)))
-            MarketTrend.objects.update_or_create(
-                job_role=role,
-                date=date,
-                defaults={
-                    'demand_score': demand,
-                    'avg_salary': salary
-                }
-            )
+            existing_trends = list(MarketTrend.objects.filter(job_role=role, date=date).order_by('id'))
+            if existing_trends:
+                trend = existing_trends[0]
+                trend.demand_score = demand
+                trend.avg_salary = salary
+                trend.save()
+                if len(existing_trends) > 1:
+                    MarketTrend.objects.filter(id__in=[t.id for t in existing_trends[1:]]).delete()
+            else:
+                MarketTrend.objects.create(
+                    job_role=role,
+                    date=date,
+                    demand_score=demand,
+                    avg_salary=salary
+                )
 
     @classmethod
     def sync_salary_data(cls, role: str, min_sal: float, max_sal: float):
@@ -499,17 +532,32 @@ class AgentReachJobService:
             ("Staff / Lead (8+ Yrs)", max_sal * 0.95, max_sal * 1.6, max_sal * 1.3)
         ]
         for exp, min_s, max_s, med_s in brackets:
-            SalaryData.objects.update_or_create(
-                job_role=role,
-                location="India (Tech Hubs)",
-                experience_level=exp,
-                defaults={
-                    'min_salary': min_s,
-                    'max_salary': max_s,
-                    'median_salary': med_s,
-                    'currency': 'INR'
-                }
+            existing_sal = list(
+                SalaryData.objects.filter(
+                    job_role=role,
+                    location="India (Tech Hubs)",
+                    experience_level=exp,
+                ).order_by('id')
             )
+            if existing_sal:
+                sal_obj = existing_sal[0]
+                sal_obj.min_salary = min_s
+                sal_obj.max_salary = max_s
+                sal_obj.median_salary = med_s
+                sal_obj.currency = 'INR'
+                sal_obj.save()
+                if len(existing_sal) > 1:
+                    SalaryData.objects.filter(id__in=[s.id for s in existing_sal[1:]]).delete()
+            else:
+                SalaryData.objects.create(
+                    job_role=role,
+                    location="India (Tech Hubs)",
+                    experience_level=exp,
+                    min_salary=min_s,
+                    max_salary=max_s,
+                    median_salary=med_s,
+                    currency='INR'
+                )
 
     @classmethod
     def get_role_match_and_recommendations(cls, user, role: str, source_filter: str = 'all') -> dict:
@@ -566,20 +614,20 @@ class AgentReachJobService:
         for term in role_terms:
             q_filter |= Q(title__icontains=term) | Q(department__icontains=term) | Q(skills__icontains=term)
 
-        # Balanced selection: Official Portals + Multi-Source Boards
-        official_qs = ScoutedJobOpening.objects.filter(is_active=True, is_official=True)
-        official_rel = list(official_qs.filter(q_filter)[:8])
-        if len(official_rel) < 6:
-            more_off = list(official_qs.exclude(id__in=[j.id for j in official_rel])[:(6 - len(official_rel))])
-            official_rel.extend(more_off)
+        # Balanced selection across Official Portals + each Multi-Source Board (REMOTEOK, REMOTIVE, ARBEITNOW)
+        def _pick_for_source(qs, target_count: int):
+            matched_items = list(qs.filter(q_filter)[:target_count])
+            if len(matched_items) < target_count:
+                extra = list(qs.exclude(id__in=[j.id for j in matched_items])[:(target_count - len(matched_items))])
+                matched_items.extend(extra)
+            return matched_items
 
-        board_qs = ScoutedJobOpening.objects.filter(is_active=True, is_official=False)
-        board_rel = list(board_qs.filter(q_filter)[:8])
-        if len(board_rel) < 6:
-            more_brd = list(board_qs.exclude(id__in=[j.id for j in board_rel])[:(6 - len(board_rel))])
-            board_rel.extend(more_brd)
+        official_rel = _pick_for_source(ScoutedJobOpening.objects.filter(is_active=True, is_official=True), 6)
+        remoteok_rel = _pick_for_source(ScoutedJobOpening.objects.filter(is_active=True, source_type='REMOTEOK'), 4)
+        remotive_rel = _pick_for_source(ScoutedJobOpening.objects.filter(is_active=True, source_type='REMOTIVE'), 4)
+        arbeitnow_rel = _pick_for_source(ScoutedJobOpening.objects.filter(is_active=True, source_type='ARBEITNOW'), 4)
 
-        relevant_scouted = official_rel + board_rel
+        relevant_scouted = official_rel + remoteok_rel + remotive_rel + arbeitnow_rel
 
         for job in relevant_scouted:
             job_skills = job.skills or []
@@ -605,6 +653,33 @@ class AgentReachJobService:
                 "source": job.source_name,
                 "source_type": job.source_type,
                 "is_official": job.is_official,
+                "is_scraped": True
+            })
+
+        # 1b. Include curated India Tech Hub Official Openings for the selected role
+        role_profile = DEFAULT_MARKET_PROFILES.get(role, DEFAULT_MARKET_PROFILES["Data Scientist"])
+        for sj in role_profile.get("sample_jobs", []):
+            raw_sal = sj.get("salary")
+            if isinstance(raw_sal, (int, float)):
+                sal_str = f"₹{round(raw_sal / 100000, 1)} LPA"
+            else:
+                sal_str = str(raw_sal or "Market Standard")
+            all_openings.append({
+                "id": f"india_hub_{abs(hash(str(sj.get('title', '')) + str(sj.get('company', '')))) % 1000000}",
+                "title": sj.get("title"),
+                "company": sj.get("company"),
+                "location": sj.get("location", "Bengaluru, India"),
+                "url": sj.get("url") or f"https://www.linkedin.com/jobs/search/?keywords={requests.utils.quote(role)}",
+                "official_portal_url": sj.get("url"),
+                "salary": sal_str,
+                "match_score": 88,
+                "matched_skills": top_skills[:3] if top_skills else ["Python", "SQL", "System Design"],
+                "missing_skills": top_skills[3:5] if len(top_skills) > 3 else [],
+                "skills": top_skills[:4] if top_skills else ["Python", "SQL", "Cloud"],
+                "bids": "Direct ATS Opening",
+                "source": f"Official Careers ({sj.get('company', 'Tech Hub')})",
+                "source_type": "OFFICIAL",
+                "is_official": True,
                 "is_scraped": True
             })
 

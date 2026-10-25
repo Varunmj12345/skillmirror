@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -15,6 +15,11 @@ import {
   FolderTree,
   MinusSquare,
   PlusSquare,
+  CheckCircle2,
+  Sparkles,
+  Zap,
+  Terminal,
+  X,
 } from 'lucide-react';
 import useAuth from '../hooks/useAuth';
 import NotificationBell from './NotificationBell';
@@ -559,9 +564,9 @@ const Header: React.FC<HeaderProps> = ({ collapsed: propCollapsed, setCollapsed:
                     <span
                       className={`px-1.5 py-0.2 text-[9px] font-mono font-bold uppercase border ${
                         subscriptionPlan === 'pro'
-                          ? 'bg-amber-500/20 text-amber-400 border-amber-500/50'
+                          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50'
                           : subscriptionPlan === 'plus'
-                          ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
                           : 'bg-zinc-800 text-zinc-300 border-zinc-700'
                       }`}
                     >
@@ -625,125 +630,242 @@ const Header: React.FC<HeaderProps> = ({ collapsed: propCollapsed, setCollapsed:
 
       {/* ── Demo Subscription & Credit Upgrade Modal ── */}
       {showUpgradeModal && (
-        <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-zinc-950 border border-zinc-700 p-6 shadow-2xl text-white font-mono">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-4 mb-5">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/40 font-bold uppercase">
+        <div className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-4xl bg-zinc-950 border border-zinc-700/80 p-6 md:p-8 shadow-2xl text-white font-mono relative">
+            {/* Modal Top Header */}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-zinc-800 pb-5 mb-6">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="px-2.5 py-0.5 text-[10px] bg-amber-500 text-zinc-950 font-bold uppercase tracking-wider">
                     DEMO / TESTING SUBSCRIPTION MODE
                   </span>
-                  <span className="text-xs text-zinc-400">
-                    Active Plan: <strong className="text-white uppercase">{subscriptionPlan}</strong>
+                  <span className="px-2.5 py-0.5 text-[10px] border border-zinc-700 bg-zinc-900 text-zinc-300 uppercase">
+                    Active Tier: <strong className="text-amber-400">{subscriptionPlan}</strong>
+                  </span>
+                  <span className="px-2.5 py-0.5 text-[10px] border border-zinc-800 bg-zinc-900/60 text-zinc-400 uppercase">
+                    Balance: <strong className="text-white">{subscriptionPlan === 'pro' ? 'UNLIMITED' : `${creditsRemaining}/${creditsLimit} Credits`}</strong>
                   </span>
                 </div>
-                <h2 className="text-lg font-bold text-white mt-1">
-                  Upgrade Your AI Credits & Subscription Tier
+                <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight font-sans">
+                  Upgrade Your AI Credits &amp; Subscription Tier
                 </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  New accounts start with 10 free credits. Switch between Free, Plus, or Pro instantly for testing (no payment card required).
+                <p className="text-xs text-zinc-400 font-sans max-w-2xl">
+                  New accounts start with 10 free AI credits. Switch between <strong className="text-zinc-200">Free</strong>, <strong className="text-amber-400">SkillMirror Plus</strong>, or <strong className="text-emerald-400">SkillMirror Pro</strong> instantly in 1-click demo mode—no payment card required.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowUpgradeModal(false)}
-                className="px-2.5 py-1 border border-zinc-700 text-zinc-400 hover:text-white text-xs"
+                className="px-3 py-1.5 border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs flex items-center gap-1.5 shrink-0 self-start"
               >
-                ✕ ESC
+                <X className="w-3.5 h-3.5" />
+                <span>ESC</span>
               </button>
             </div>
 
             {upgradeMessage && (
-              <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 text-xs flex items-center justify-between">
-                <span>✓ {upgradeMessage}</span>
-                <span className="font-bold">
+              <div className="mb-5 p-3.5 bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 text-xs flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{upgradeMessage}</span>
+                </span>
+                <span className="font-bold px-2 py-0.5 bg-emerald-500/20 border border-emerald-500/30">
                   {subscriptionPlan === 'pro' ? 'UNLIMITED CREDITS' : `${creditsRemaining} / ${creditsLimit} Credits`}
                 </span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+            {/* 3 Plans Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
               {/* Starter Free */}
-              <div className={`border p-4 flex flex-col justify-between ${subscriptionPlan === 'free' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800 bg-zinc-900/40'}`}>
+              <div
+                className={`border p-5 flex flex-col justify-between transition-all ${
+                  subscriptionPlan === 'free'
+                    ? 'border-zinc-400 bg-zinc-900/90'
+                    : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700'
+                }`}
+              >
                 <div>
-                  <div className="text-[10px] uppercase text-zinc-400">Starter Tier</div>
-                  <div className="text-base font-bold text-white mt-0.5">Free</div>
-                  <div className="text-sm text-amber-400 font-bold mt-1">₹0 / mo</div>
-                  <div className="mt-3 text-xs text-zinc-300 space-y-1.5">
-                    <div>• 10 AI Credits limit</div>
-                    <div>• Resume Upload & ATS Score</div>
-                    <div>• Standard Practice Problems</div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-400 flex items-center gap-1.5 font-bold">
+                      <Terminal className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>Starter Tier</span>
+                    </span>
+                    {subscriptionPlan === 'free' && (
+                      <span className="text-[9px] px-1.5 py-0.5 bg-zinc-800 text-zinc-200 border border-zinc-600 uppercase">
+                        ACTIVE
+                      </span>
+                    )}
                   </div>
+                  <div className="text-lg font-bold text-white font-sans">Free</div>
+                  <div className="mt-2 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-bold text-white">₹0</span>
+                    <span className="text-[11px] text-zinc-400">/ month</span>
+                  </div>
+
+                  <div className="mt-3 px-2.5 py-1.5 border border-zinc-800 bg-zinc-950 text-[11px] text-zinc-300 flex items-center gap-1.5 font-bold">
+                    <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
+                    <span>10 AI Credits Limit</span>
+                  </div>
+
+                  <ul className="mt-4 text-xs text-zinc-300 space-y-2 font-sans">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+                      <span>10 Free AI Credits on signup</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+                      <span>Resume Upload &amp; ATS Score</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+                      <span>Skill Gap &amp; Live JD Matcher</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+                      <span>Standard Practice Problems</span>
+                    </li>
+                  </ul>
                 </div>
+
                 <button
                   type="button"
                   disabled={upgradingPlan !== null || subscriptionPlan === 'free'}
                   onClick={() => handleDemoPlanSwitch('free')}
-                  className="mt-4 w-full py-2 border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-xs font-bold uppercase"
+                  className="mt-6 w-full py-2.5 border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-xs font-bold uppercase tracking-wider transition-colors"
                 >
                   {subscriptionPlan === 'free' ? 'CURRENT PLAN' : 'SWITCH TO FREE'}
                 </button>
               </div>
 
               {/* Plus Plan */}
-              <div className={`border p-4 flex flex-col justify-between ${subscriptionPlan === 'plus' ? 'border-cyan-400 bg-cyan-950/20' : 'border-zinc-800 bg-zinc-900/40'}`}>
+              <div
+                className={`border-2 p-5 flex flex-col justify-between transition-all relative ${
+                  subscriptionPlan === 'plus'
+                    ? 'border-amber-400 bg-amber-950/20 shadow-[0_0_30px_-10px_rgba(245,158,11,0.25)]'
+                    : 'border-amber-500/60 bg-zinc-900/70 hover:border-amber-400'
+                }`}
+              >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase text-cyan-400 font-bold">Most Popular</span>
-                    <span className="text-[9px] px-1.5 py-0.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">DEMO</span>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Most Popular</span>
+                    </span>
+                    <span className="text-[9px] px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
+                      DEMO
+                    </span>
                   </div>
-                  <div className="text-base font-bold text-white mt-0.5">SkillMirror Plus</div>
-                  <div className="text-sm text-cyan-300 font-bold mt-1">₹499 / mo (Demo)</div>
-                  <div className="mt-3 text-xs text-zinc-300 space-y-1.5">
-                    <div>• <strong>100 AI Credits</strong> / month</div>
-                    <div>• Coursera-Style Guided Labs</div>
-                    <div>• AI Mock Interviews & Roadmaps</div>
+                  <div className="text-lg font-bold text-white font-sans">SkillMirror Plus</div>
+                  <div className="mt-2 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-bold text-amber-400">₹499</span>
+                    <span className="text-[11px] text-zinc-400">/ mo (Demo)</span>
                   </div>
+
+                  <div className="mt-3 px-2.5 py-1.5 border border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-300 flex items-center gap-1.5 font-bold">
+                    <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
+                    <span>100 AI Credits / month</span>
+                  </div>
+
+                  <ul className="mt-4 text-xs text-zinc-200 space-y-2 font-sans">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                      <span><strong>100 AI Credits</strong> / month</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                      <span>Coursera-Style Guided Skill Labs</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                      <span>AI Mock Interviews &amp; Roadmaps</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                      <span>Full ATS Bullet Point Rewriter</span>
+                    </li>
+                  </ul>
                 </div>
+
                 <button
                   type="button"
                   disabled={upgradingPlan !== null || subscriptionPlan === 'plus'}
                   onClick={() => handleDemoPlanSwitch('plus')}
-                  className="mt-4 w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 disabled:opacity-50 text-xs font-bold uppercase"
+                  className="mt-6 w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 disabled:opacity-50 text-xs font-bold uppercase tracking-wider transition-colors"
                 >
                   {subscriptionPlan === 'plus' ? 'ACTIVE (PLUS)' : 'ACTIVATE PLUS (DEMO)'}
                 </button>
               </div>
 
               {/* Pro Plan */}
-              <div className={`border p-4 flex flex-col justify-between ${subscriptionPlan === 'pro' ? 'border-amber-400 bg-amber-950/20' : 'border-zinc-800 bg-zinc-900/40'}`}>
+              <div
+                className={`border p-5 flex flex-col justify-between transition-all ${
+                  subscriptionPlan === 'pro'
+                    ? 'border-emerald-400 bg-emerald-950/20 shadow-[0_0_30px_-10px_rgba(16,185,129,0.25)]'
+                    : 'border-zinc-800 bg-zinc-900/50 hover:border-emerald-500/50'
+                }`}
+              >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase text-amber-400 font-bold">Power Engineer</span>
-                    <span className="text-[9px] px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40">DEMO</span>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1.5">
+                      <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Power Engineer</span>
+                    </span>
+                    <span className="text-[9px] px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
+                      DEMO
+                    </span>
                   </div>
-                  <div className="text-base font-bold text-white mt-0.5">SkillMirror Pro</div>
-                  <div className="text-sm text-amber-400 font-bold mt-1">₹999 / mo (Demo)</div>
-                  <div className="mt-3 text-xs text-zinc-300 space-y-1.5">
-                    <div>• <strong>Unlimited AI Credits</strong></div>
-                    <div>• Autonomous AI Auto-Grader</div>
-                    <div>• Career Digital Twin & Scout</div>
+                  <div className="text-lg font-bold text-white font-sans">SkillMirror Pro</div>
+                  <div className="mt-2 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-bold text-emerald-400">₹999</span>
+                    <span className="text-[11px] text-zinc-400">/ mo (Demo)</span>
                   </div>
+
+                  <div className="mt-3 px-2.5 py-1.5 border border-emerald-500/40 bg-emerald-500/10 text-[11px] text-emerald-300 flex items-center gap-1.5 font-bold">
+                    <Sparkles className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span>Unlimited AI Credits</span>
+                  </div>
+
+                  <ul className="mt-4 text-xs text-zinc-200 space-y-2 font-sans">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <span><strong>Unlimited AI Credits</strong> (No cap)</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <span>5-Dimension AI Code Auto-Grader</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <span>GitHub Repo &amp; Architecture Audits</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <span>Career Digital Twin &amp; Job Scout</span>
+                    </li>
+                  </ul>
                 </div>
+
                 <button
                   type="button"
                   disabled={upgradingPlan !== null || subscriptionPlan === 'pro'}
                   onClick={() => handleDemoPlanSwitch('pro')}
-                  className="mt-4 w-full py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 disabled:opacity-50 text-xs font-bold uppercase"
+                  className="mt-6 w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 disabled:opacity-50 text-xs font-bold uppercase tracking-wider transition-colors"
                 >
                   {subscriptionPlan === 'pro' ? 'ACTIVE (PRO)' : 'ACTIVATE PRO (DEMO)'}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-zinc-800 text-xs text-zinc-400">
-              <span>Testing helper: Need to reset your current tier&apos;s credit counter?</span>
+            {/* Bottom Refill Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-zinc-800 text-xs text-zinc-400">
+              <span>Testing helper: Need to reset your current tier&apos;s AI credit counter?</span>
               <button
                 type="button"
                 onClick={() => handleDemoPlanSwitch(subscriptionPlan, 'refill')}
-                className="px-3 py-1.5 border border-zinc-700 hover:border-amber-500 text-zinc-200 hover:text-amber-400 text-xs uppercase font-bold"
+                className="px-4 py-2 border border-zinc-700 bg-zinc-900 hover:border-amber-500 text-zinc-200 hover:text-amber-400 text-xs uppercase font-bold transition-colors shrink-0"
               >
-                ↻ Refill Demo Credits ({creditsRemaining}/{creditsLimit})
+                ↻ Refill Demo Credits ({subscriptionPlan === 'pro' ? '∞' : `${creditsRemaining}/${creditsLimit}`})
               </button>
             </div>
           </div>

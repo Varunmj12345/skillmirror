@@ -225,3 +225,75 @@ class SecurityAndPerfAuditTests(TestCase):
         self.assertEqual(r_upgrade_pro.data['subscription_plan'], 'pro')
         self.assertTrue(r_upgrade_pro.data['is_unlimited'])
 
+    def test_fetch_live_jobs_handles_duplicate_job_and_salary_records(self):
+        """Ensure /api/jobs/fetch-live-jobs/ does not crash with MultipleObjectsReturned when duplicate Job/SalaryData exist."""
+        from unittest.mock import patch
+        from apps.jobs.models import Job
+        from apps.analytics.models import SalaryData
+        from apps.jobs.services.agent_reach_service import AgentReachJobService
+
+        # Seed duplicate Job rows and duplicate SalaryData rows
+        for _ in range(2):
+            Job.objects.create(
+                title='Senior Data Scientist',
+                company='Flipkart',
+                location='Bengaluru, India',
+                description='Duplicate test entry',
+                employment_type='full_time',
+                salary=2400000,
+            )
+            SalaryData.objects.create(
+                job_role='Data Scientist',
+                location='India (Tech Hubs)',
+                experience_level='Entry Level (0-2 Yrs)',
+                min_salary=600000,
+                max_salary=900000,
+                median_salary=750000,
+                currency='INR',
+            )
+
+        self.client.force_authenticate(user=self.owner)
+        with patch.object(AgentReachJobService, 'fetch_live_job_postings_from_apis', return_value=[
+            {
+                'title': 'Senior Data Scientist',
+                'company': 'Flipkart',
+                'location': 'Bengaluru, India',
+                'description': 'Updated description',
+                'salary': '₹24L - ₹30L',  # non-numeric salary string edge case
+            }
+        ]), patch.object(AgentReachJobService, 'synthesize_with_groq_or_default', return_value={
+            'total_open_jobs': 4280,
+            'avg_salary_min': 850000,
+            'avg_salary_max': 2400000,
+            'remote_ratio': 38.5,
+            'onsite_ratio': 61.5,
+            'top_companies': ['Flipkart', 'Swiggy'],
+            'location_heatmap': {'Bengaluru': 1820},
+            'top_required_skills': [{'name': 'Python', 'count': 94}],
+            'growth_rate': 15.0,
+            'sample_jobs': [
+                {
+                    'title': 'Senior Data Scientist',
+                    'company': 'Flipkart',
+                    'location': 'Bengaluru, India',
+                    'description': 'Updated description',
+                    'salary': '₹24L - ₹30L',
+                }
+            ],
+        }):
+            resp = self.client.get('/api/jobs/fetch-live-jobs/?role=Data+Scientist&refresh=true')
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data['role_name'], 'Data Scientist')
+        # Verify duplicate rows were self-healed down to 1
+        self.assertEqual(Job.objects.filter(title='Senior Data Scientist', company='Flipkart').count(), 1)
+        self.assertEqual(
+            SalaryData.objects.filter(
+                job_role='Data Scientist',
+                location='India (Tech Hubs)',
+                experience_level='Entry Level (0-2 Yrs)',
+            ).count(),
+            1,
+        )
+
+

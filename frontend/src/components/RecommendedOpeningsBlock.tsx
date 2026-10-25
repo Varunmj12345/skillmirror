@@ -49,29 +49,130 @@ const RecommendedOpeningsBlock: React.FC<RecommendedOpeningsBlockProps> = ({
 }) => {
     const { addToast } = useToast();
     const [selectedSource, setSelectedSource] = useState<string>('all');
+    const [selectedLocation, setSelectedLocation] = useState<string>('all');
+    const [workMode, setWorkMode] = useState<string>('all');
+    const [minMatchScore, setMinMatchScore] = useState<number>(0);
+    const [searchQuery, setSearchQuery] = useState<string>('');
+    const [sortBy, setSortBy] = useState<'match_desc' | 'official_first' | 'company_asc'>('official_first');
     const [isSweeping, setIsSweeping] = useState(false);
     const [selectedJob, setSelectedJob] = useState<RecommendedJob | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    // Compute dynamic breakdown if not provided by backend
+    const matchesLocationFilter = (locRaw: string | undefined, filterKey: string): boolean => {
+        if (filterKey === 'all') return true;
+        const loc = (locRaw || 'remote').toLowerCase();
+        switch (filterKey) {
+            case 'remote':
+                return /remote|worldwide|anywhere|homeoffice|home office|global|distributed/.test(loc);
+            case 'india':
+                return /india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|ncr|gurgaon|gurugram|noida|chennai|karnataka|maharashtra|telangana/.test(loc);
+            case 'bengaluru':
+                return /bengaluru|bangalore|karnataka/.test(loc);
+            case 'hyderabad':
+                return /hyderabad/.test(loc);
+            case 'pune_mumbai':
+                return /pune|mumbai|chennai|delhi|ncr|gurgaon|gurugram/.test(loc);
+            case 'us_na':
+                return /u\.s\.|united states|\busa\b|\bus\b|san francisco|bay area|new york|seattle|vancouver|canada|menlo park|waltham|boston|austin|chicago/.test(loc);
+            case 'europe':
+                return /europe|\buk\b|united kingdom|london|berlin|germany|copenhagen|amsterdam|dublin|paris|zurich|spain|poland/.test(loc);
+            default:
+                return loc.includes(filterKey.toLowerCase());
+        }
+    };
+
+    const matchesWorkMode = (locRaw: string | undefined, mode: string): boolean => {
+        if (mode === 'all') return true;
+        const loc = (locRaw || 'remote').toLowerCase();
+        if (mode === 'remote') return /remote|worldwide|anywhere|homeoffice|home office|global/.test(loc);
+        if (mode === 'hybrid') return /hybrid/.test(loc);
+        if (mode === 'onsite') return !/remote|worldwide|anywhere|homeoffice|home office/.test(loc) || /in-office|onsite|on-site/.test(loc);
+        return true;
+    };
+
+    // Compute dynamic breakdown from actual jobs list
     const computedBreakdown = useMemo(() => {
         return {
             all: jobs.length,
             official: jobs.filter(j => j.is_official).length,
-            freelancer: jobs.filter(j => j.source_type === 'FREELANCER').length,
-            remoteok: jobs.filter(j => j.source_type === 'REMOTEOK').length,
-            remotive: jobs.filter(j => j.source_type === 'REMOTIVE').length,
-            arbeitnow: jobs.filter(j => j.source_type === 'ARBEITNOW').length,
-            ...(sourcesBreakdown || {})
+            freelancer: jobs.filter(j => (j.source_type || '').toUpperCase() === 'FREELANCER').length,
+            remoteok: jobs.filter(j => (j.source_type || '').toUpperCase() === 'REMOTEOK').length,
+            remotive: jobs.filter(j => (j.source_type || '').toUpperCase() === 'REMOTIVE').length,
+            arbeitnow: jobs.filter(j => (j.source_type || '').toUpperCase() === 'ARBEITNOW').length,
         };
-    }, [jobs, sourcesBreakdown]);
+    }, [jobs]);
 
-    // Filter jobs by selected source tab
+    const locationCounts = useMemo(() => {
+        return {
+            all: jobs.length,
+            remote: jobs.filter(j => matchesLocationFilter(j.location, 'remote')).length,
+            india: jobs.filter(j => matchesLocationFilter(j.location, 'india')).length,
+            bengaluru: jobs.filter(j => matchesLocationFilter(j.location, 'bengaluru')).length,
+            hyderabad: jobs.filter(j => matchesLocationFilter(j.location, 'hyderabad')).length,
+            pune_mumbai: jobs.filter(j => matchesLocationFilter(j.location, 'pune_mumbai')).length,
+            us_na: jobs.filter(j => matchesLocationFilter(j.location, 'us_na')).length,
+            europe: jobs.filter(j => matchesLocationFilter(j.location, 'europe')).length,
+        };
+    }, [jobs]);
+
+    const hasActiveFilters =
+        selectedSource !== 'all' ||
+        selectedLocation !== 'all' ||
+        workMode !== 'all' ||
+        minMatchScore > 0 ||
+        searchQuery.trim() !== '';
+
+    const resetAllFilters = () => {
+        setSelectedSource('all');
+        setSelectedLocation('all');
+        setWorkMode('all');
+        setMinMatchScore(0);
+        setSearchQuery('');
+        setSortBy('official_first');
+    };
+
+    // Filter and sort jobs by source, location, work mode, match score, and search query
     const filteredJobs = useMemo(() => {
-        if (selectedSource === 'all') return jobs;
-        if (selectedSource === 'official') return jobs.filter(j => j.is_official);
-        return jobs.filter(j => (j.source_type || '').toLowerCase() === selectedSource.toLowerCase());
-    }, [jobs, selectedSource]);
+        const q = searchQuery.trim().toLowerCase();
+        const list = jobs.filter(j => {
+            if (selectedSource === 'official' && !j.is_official) return false;
+            if (selectedSource !== 'all' && selectedSource !== 'official') {
+                if ((j.source_type || '').toLowerCase() !== selectedSource.toLowerCase()) return false;
+            }
+            if (!matchesLocationFilter(j.location, selectedLocation)) return false;
+            if (!matchesWorkMode(j.location, workMode)) return false;
+            if (minMatchScore > 0 && (j.match_score || 0) < minMatchScore) return false;
+            if (q) {
+                const haystack = [
+                    j.title,
+                    j.company,
+                    j.location,
+                    j.source,
+                    ...(j.skills || []),
+                    ...(j.matched_skills || []),
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                if (!haystack.includes(q)) return false;
+            }
+            return true;
+        });
+
+        return [...list].sort((a, b) => {
+            if (sortBy === 'match_desc') {
+                return (b.match_score || 0) - (a.match_score || 0);
+            }
+            if (sortBy === 'company_asc') {
+                return (a.company || '').localeCompare(b.company || '');
+            }
+            // official_first (default)
+            if (Boolean(b.is_official) !== Boolean(a.is_official)) {
+                return b.is_official ? 1 : -1;
+            }
+            return (b.match_score || 0) - (a.match_score || 0);
+        });
+    }, [jobs, selectedSource, selectedLocation, workMode, minMatchScore, searchQuery, sortBy]);
 
     const handleCheckOut = (job: RecommendedJob) => {
         const link = job.url || job.official_portal_url;
@@ -135,6 +236,14 @@ const RecommendedOpeningsBlock: React.FC<RecommendedOpeningsBlockProps> = ({
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-500/40 flex items-center gap-1">
                     <i className="fa-solid fa-laptop-code text-[9px]"></i>
                     <span>REMOTIVE TECH</span>
+                </span>
+            );
+        }
+        if (st === 'ARBEITNOW') {
+            return (
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-950/70 text-violet-400 border border-violet-500/40 flex items-center gap-1">
+                    <i className="fa-solid fa-earth-europe text-[9px]"></i>
+                    <span>ARBEITNOW BOARD</span>
                 </span>
             );
         }
@@ -271,7 +380,7 @@ const RecommendedOpeningsBlock: React.FC<RecommendedOpeningsBlockProps> = ({
             </div>
 
             {/* Source Filter Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-zinc-800/60 no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-2.5 border-b border-zinc-800/60 no-scrollbar">
                 <button
                     onClick={() => setSelectedSource('all')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
@@ -326,6 +435,127 @@ const RecommendedOpeningsBlock: React.FC<RecommendedOpeningsBlockProps> = ({
                     <i className="fa-solid fa-laptop-code text-[10px]"></i>
                     <span>REMOTIVE ({computedBreakdown.remotive || 0})</span>
                 </button>
+                <button
+                    onClick={() => setSelectedSource('arbeitnow')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                        selectedSource === 'arbeitnow'
+                            ? 'bg-violet-400 text-zinc-950 shadow-sm'
+                            : 'bg-zinc-950 text-zinc-400 hover:text-violet-300 border border-zinc-800'
+                    }`}
+                >
+                    <i className="fa-solid fa-earth-europe text-[10px]"></i>
+                    <span>ARBEITNOW ({computedBreakdown.arbeitnow || 0})</span>
+                </button>
+            </div>
+
+            {/* Location Quick Pills + Multi-Filter Toolbar */}
+            <div className="pt-3 pb-3 border-b border-zinc-800/60 space-y-2.5">
+                {/* Location Quick-Filter Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mr-1 flex items-center gap-1 shrink-0">
+                        <i className="fa-solid fa-location-dot text-amber-400 text-[10px]" />
+                        LOCATION:
+                    </span>
+                    {[
+                        { key: 'all', label: `All Regions (${locationCounts.all})` },
+                        { key: 'india', label: `🇮🇳 India Hubs (${locationCounts.india})` },
+                        { key: 'bengaluru', label: `Bengaluru (${locationCounts.bengaluru})` },
+                        { key: 'hyderabad', label: `Hyderabad (${locationCounts.hyderabad})` },
+                        { key: 'pune_mumbai', label: `Pune / Mumbai / NCR (${locationCounts.pune_mumbai})` },
+                        { key: 'remote', label: `🌐 Remote (${locationCounts.remote})` },
+                        { key: 'us_na', label: `US / N. America (${locationCounts.us_na})` },
+                        { key: 'europe', label: `Europe / UK (${locationCounts.europe})` },
+                    ].map(locOpt => (
+                        <button
+                            key={locOpt.key}
+                            onClick={() => setSelectedLocation(locOpt.key)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap cursor-pointer ${
+                                selectedLocation === locOpt.key
+                                    ? 'bg-amber-400/20 text-amber-300 border border-amber-400/60'
+                                    : 'bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800/80'
+                            }`}
+                        >
+                            {locOpt.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Search + Work Mode + Match Score + Sort Controls */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                        {/* Keyword Search */}
+                        <div className="relative flex-1 min-w-[180px] max-w-xs">
+                            <i className="fa-solid fa-magnifying-glass text-[10px] text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                placeholder="Search title, company, skill, city..."
+                                className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-amber-400 text-[11px] text-zinc-200 placeholder-zinc-500 outline-none"
+                            />
+                            {searchQuery && (
+                                <button
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 text-[10px]"
+                                    title="Clear search"
+                                >
+                                    <i className="fa-solid fa-xmark" />
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Work Mode Selector */}
+                        <select
+                            value={workMode}
+                            onChange={e => setWorkMode(e.target.value)}
+                            aria-label="Filter by work mode"
+                            className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-amber-400 text-[11px] text-zinc-300 outline-none cursor-pointer"
+                        >
+                            <option value="all">Work Mode: All</option>
+                            <option value="remote">Remote Only</option>
+                            <option value="hybrid">Hybrid</option>
+                            <option value="onsite">On-Site / In-Office</option>
+                        </select>
+
+                        {/* Minimum Match % Selector */}
+                        <select
+                            value={minMatchScore}
+                            onChange={e => setMinMatchScore(Number(e.target.value))}
+                            aria-label="Filter by minimum skill match"
+                            className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-amber-400 text-[11px] text-zinc-300 outline-none cursor-pointer"
+                        >
+                            <option value={0}>Match: All Scores</option>
+                            <option value={75}>75%+ Strong Match</option>
+                            <option value={85}>85%+ Top Match</option>
+                        </select>
+
+                        {/* Sort Order Selector */}
+                        <select
+                            value={sortBy}
+                            onChange={e => setSortBy(e.target.value as any)}
+                            aria-label="Sort openings"
+                            className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 focus:border-amber-400 text-[11px] text-zinc-300 outline-none cursor-pointer"
+                        >
+                            <option value="official_first">Sort: Official First</option>
+                            <option value="match_desc">Sort: Highest Match %</option>
+                            <option value="company_asc">Sort: Company (A–Z)</option>
+                        </select>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                        <span>
+                            Showing <strong className="text-zinc-200">{filteredJobs.length}</strong> of {jobs.length}
+                        </span>
+                        {hasActiveFilters && (
+                            <button
+                                onClick={resetAllFilters}
+                                className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-rose-500/40 text-rose-400 hover:bg-rose-950/30 text-[10px] font-bold uppercase transition-colors cursor-pointer"
+                            >
+                                Reset Filters
+                            </button>
+                        )}
+                    </div>
+                </div>
             </div>
 
             {/* Openings Grid */}
@@ -336,18 +566,28 @@ const RecommendedOpeningsBlock: React.FC<RecommendedOpeningsBlockProps> = ({
                             <i className="fa-solid fa-satellite-dish text-base"></i>
                         </div>
                         <h4 className="text-xs font-bold text-zinc-200">
-                            No Openings In Selected Filter for {role}
+                            No Openings Match Current Filters for {role}
                         </h4>
                         <p className="text-[11px] text-zinc-400 max-w-md mx-auto leading-relaxed">
-                            Run an immediate sweep across official company portals and hiring feeds to index active roles.
+                            Try clearing your active location/search filters or run an immediate sweep across official company portals.
                         </p>
-                        <button
-                            onClick={handleRunScoutSweep}
-                            disabled={isSweeping}
-                            className="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-zinc-950 text-xs font-bold uppercase rounded-xl transition-all cursor-pointer"
-                        >
-                            Scout Official Portals Now
-                        </button>
+                        <div className="flex items-center justify-center gap-2 pt-1">
+                            {hasActiveFilters && (
+                                <button
+                                    onClick={resetAllFilters}
+                                    className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold uppercase rounded-xl transition-all cursor-pointer"
+                                >
+                                    Reset All Filters
+                                </button>
+                            )}
+                            <button
+                                onClick={handleRunScoutSweep}
+                                disabled={isSweeping}
+                                className="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-zinc-950 text-xs font-bold uppercase rounded-xl transition-all cursor-pointer"
+                            >
+                                Scout Official Portals Now
+                            </button>
+                        </div>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

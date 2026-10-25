@@ -288,7 +288,7 @@ const CustomTemplateEngine: React.FC<Props> = ({ formData }) => {
                                 disabled={enhancing}
                                 className="w-full py-2 bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-indigo-600/30 transition-all flex items-center justify-center gap-2"
                             >
-                                {enhancing ? <i className="fa-solid fa-circle-notch fa-spin"></i> : <i className="fa-solid fa-sparkles"></i>}
+                                {enhancing ? <i className="fa-solid fa-circle-notch fa-spin"></i> : <i className="fa-solid fa-wand-magic-sparkles"></i>}
                                 {enhancing ? 'Enhancing...' : 'Apply AI Enhancements'}
                             </button>
                         </div>

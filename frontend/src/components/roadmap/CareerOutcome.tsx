@@ -14,7 +14,7 @@ const CareerOutcome: React.FC<CareerOutcomeProps> = ({ projection }) => {
     return (
         <div className="glass-panel p-5 bg-gradient-to-br from-indigo-900/10 to-slate-900 border-indigo-500/20">
             <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-500 mb-4 flex items-center gap-2">
-                <i className="fa-solid fa-chart-line-up"></i>
+                <i className="fa-solid fa-arrow-trend-up"></i>
                 AI Career Outcome Projection
             </h5>
             <div className="grid grid-cols-2 gap-4">

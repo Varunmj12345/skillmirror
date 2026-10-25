@@ -65,7 +65,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 'sideba
       case 'predictive_risk': return 'fa-triangle-exclamation text-amber-500';
       case 'opportunity': return 'fa-bolt text-amber-400';
       case 'behavioral': return 'fa-user-gear text-zinc-400';
-      case 'regression': return 'fa-chart-line-down text-rose-400';
+      case 'regression': return 'fa-arrow-trend-down text-rose-400';
       case 'achievement': return 'fa-trophy text-amber-400';
       default: return 'fa-bell text-zinc-400';
     }
@@ -147,7 +147,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 'sideba
           <div className="overflow-y-auto max-h-80 sm-scrollbar divide-y divide-zinc-850">
             {(alerts?.length || 0) === 0 ? (
               <div className="p-8 text-center space-y-2">
-                <i className="fa-solid fa-shield-check text-zinc-700 text-2xl" />
+                <i className="fa-solid fa-shield-halved text-zinc-700 text-2xl" />
                 <p className="text-xs font-mono text-zinc-400 uppercase tracking-wider">Zero Active Anomalies</p>
                 <p className="text-[10px] font-mono text-zinc-600">All skill benchmarks and signals nominal.</p>
               </div>
