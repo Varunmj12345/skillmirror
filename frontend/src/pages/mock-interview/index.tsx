@@ -5,6 +5,7 @@ import Layout from '../../components/Layout';
 import withAuth from '../../components/withAuth';
 import { interviewService, InterviewSetup } from '../../services/interviewService';
 import { CyberPageShell, PageStatChip } from '../../components/CyberPageShell';
+import { INTERVIBE_URL } from '../../lib/externalLinks';
 
 const MockInterviewSetup: React.FC = () => {
     const router = useRouter();
@@ -91,9 +92,9 @@ const MockInterviewSetup: React.FC = () => {
             <CyberPageShell
                 moduleCode="INT-01"
                 section="AI CAREER ENGINE"
-                badge="SIMULATION MATRIX: ACTIVE"
+                badge="NATIVE ENGINE: BETA • INTERVIBE: LIVE"
                 title="MOCK INTERVIEW ENGINE"
-                subtitle="Synthetic technical evaluation, live adaptive panel proctoring, and competency telemetry."
+                subtitle="Our built-in simulator is still in progress. Practice live on InterVibe or try the beta engine below."
                 stats={
                     <div className="flex flex-wrap gap-2.5 pt-1">
                         <PageStatChip label="Sessions" value={totalCompleted} icon="fa-headset" color="slate" />
@@ -103,14 +104,72 @@ const MockInterviewSetup: React.FC = () => {
                 }
             />
             <div className="max-w-[960px] mx-auto px-4 sm:px-6 pb-12 space-y-6">
+                {/* InterVibe External Redirect Card */}
+                <div className="rounded-2xl bg-gradient-to-br from-amber-500/10 via-zinc-900/95 to-zinc-900/90 border border-amber-500/40 p-6 sm:p-8 shadow-lg">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div className="space-y-3 max-w-xl">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-mono font-bold uppercase tracking-wider">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-950"></span>
+                                    Recommended
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold uppercase tracking-wider">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    Live External App
+                                </span>
+                            </div>
+
+                            <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight flex items-center gap-2.5">
+                                <i className="fa-solid fa-microphone-lines text-amber-400 text-lg"></i>
+                                <span>Practice Live on InterVibe</span>
+                            </h2>
+
+                            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                                SkillMirror&apos;s built-in mock interview studio is still being completed. Jump straight into{' '}
+                                <span className="text-amber-400 font-semibold">InterVibe</span> for ultra-low latency AI mock interviews with real-time speech and personalized feedback.
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <span className="px-2.5 py-1 rounded-lg bg-zinc-950/80 border border-zinc-800 text-[10px] font-mono text-zinc-300 uppercase tracking-wider">
+                                    <i className="fa-solid fa-bolt text-amber-400 mr-1.5"></i>Low Latency
+                                </span>
+                                <span className="px-2.5 py-1 rounded-lg bg-zinc-950/80 border border-zinc-800 text-[10px] font-mono text-zinc-300 uppercase tracking-wider">
+                                    <i className="fa-solid fa-wave-square text-amber-400 mr-1.5"></i>Real-Time Speech
+                                </span>
+                                <span className="px-2.5 py-1 rounded-lg bg-zinc-950/80 border border-zinc-800 text-[10px] font-mono text-zinc-300 uppercase tracking-wider">
+                                    <i className="fa-solid fa-comment-dots text-amber-400 mr-1.5"></i>AI Feedback
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col items-stretch md:items-end gap-2.5 shrink-0">
+                            <a
+                                href={INTERVIBE_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-sm"
+                            >
+                                <span>Open InterVibe</span>
+                                <i className="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+                            </a>
+                            <span className="text-[10px] font-mono text-zinc-500 text-center md:text-right">
+                                Opens inter-vibe.vercel.app in a new tab
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
                 {/* Configuration Panel */}
                 <div className="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-6 sm:p-8 space-y-6">
-                    <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
+                    <div className="flex items-center justify-between gap-2 pb-4 border-b border-zinc-800">
                         <div className="flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
                             <h2 className="text-xs font-mono font-bold tracking-widest text-zinc-100 uppercase">
                                 Simulation Parameters
                             </h2>
+                            <span className="px-2 py-0.5 rounded bg-zinc-950 border border-amber-500/30 text-[9px] font-mono font-bold text-amber-400 uppercase tracking-wider">
+                                Beta • In Progress
+                            </span>
                         </div>
                         <span className="text-[10px] font-mono text-zinc-500 uppercase">CONFIG-v2</span>
                     </div>

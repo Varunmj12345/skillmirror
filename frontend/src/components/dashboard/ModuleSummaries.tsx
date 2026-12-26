@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { INTERVIBE_URL } from '../../lib/externalLinks';
 
 interface ModuleSummaryProps {
   summaries: {
@@ -43,6 +44,10 @@ const ModuleSummaries: React.FC<ModuleSummaryProps> = ({ summaries }) => {
       link: '/mock-interview',
       icon: 'fa-headset',
       cta: 'Practice',
+      externalLink: {
+        label: 'Try InterVibe',
+        href: INTERVIBE_URL,
+      },
     },
     {
       title: 'Job Intel',
@@ -96,6 +101,17 @@ const ModuleSummaries: React.FC<ModuleSummaryProps> = ({ summaries }) => {
                 {mod.label}
               </span>
             </div>
+            {mod.externalLink && (
+              <a
+                href={mod.externalLink.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2.5 inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-amber-400 hover:text-amber-300 transition-colors"
+              >
+                <span>{mod.externalLink.label}</span>
+                <i className="fa-solid fa-arrow-up-right-from-square text-[8px]" />
+              </a>
+            )}
           </div>
         </div>
       ))}
